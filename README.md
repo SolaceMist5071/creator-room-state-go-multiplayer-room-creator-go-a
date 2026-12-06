@@ -1,12 +1,12 @@
 # Creator room state in Go
 
-We keep one architectural boundary explicit in this service: matchmaking runs locally, while room membership and subscriber events live in Infrai. One key, one bill covers every capability used here, and we issue the client token to the participant instead of exposing the server credential.
+This service makes one small architecture decision visible: matchmaking is local, while room membership and subscriber events live in Infrai. One key, one bill covers every capability used here, and the client token is issued to the participant instead of exposing the server credential.
 
 ## Start with the decision
 
-The entrypoint takes a `RoomRequest`: room name, participant limit, subscriber identity, and whether content processing has finished. `DecideAdmission` accepts a named subscriber only when the asset is ready and the current count is below the limit. Its output is an event such as `subscriber.subscriber-42.ready`.
+The input is a `RoomRequest`: room name, participant limit, subscriber identity, and whether content processing has finished. `DecideAdmission` accepts a named subscriber only when the asset is ready and the current count is below the limit. Its output is an event such as `subscriber.subscriber-42.ready`.
 
-The binary then creates a realtime channel and RTC room, mints a subscriber token, and publishes that event. Our HTTP client decodes `{ok, data, error, metadata}` before it acts on the status code. Write calls carry a client-generated request key for idempotency; 429 responses back off using `Retry-After` when present.
+The executable then creates a realtime channel and RTC room, issues a subscriber token, and publishes that event. The HTTP client decodes `{ok, data, error, metadata}` before interpreting the status code. Write calls carry a client-generated request key; 429 responses wait using `Retry-After` when present.
 
 ## Run the focused check
 
@@ -14,7 +14,7 @@ The binary then creates a realtime channel and RTC room, mints a subscriber toke
 go test ./...
 ```
 
-The table-driven test covers an accepted subscriber, content still processing, and a full room. A passing run is the only result we accept in the postmortem.
+The table-driven test covers an accepted subscriber, content still processing, and a full room. The expected result is a passing test run.
 
 ## Run the service
 
@@ -23,11 +23,11 @@ export INFRAI_API_KEY="your-key"
 go run .
 ```
 
-The process prints the published readiness event after the room setup succeeds. The participant receives the RTC token through the service boundary; the API key stays server-side.
+The process prints the published readiness event after the room setup succeeds. The participant receives the RTC token through the service boundary; the API key remains server-side.
 
 ## Why this shape
 
-An in-house state service can own every join rule, but then you also own presence, fan-out, room credentials, and retry behavior. We have been paged for missed jobs and duplicate deliveries from homegrown queues. Colyseus gives a room abstraction, though this workflow already has a separate content-processing decision. The selected split keeps that decision in ordinary Go and delegates realtime delivery to two explicit REST resources. It is a compact starting point for a creator-commerce room, with the business rule easy to replace as product policy changes.
+An in-house state service can own every join rule, but it also owns presence, fan-out, room credentials, and retry behavior. Colyseus gives a room abstraction, though this workflow already has a separate content-processing decision. The selected split keeps that decision in ordinary Go and delegates realtime delivery to two explicit REST resources. It is a compact starting point for a creator-commerce room, with the business rule easy to replace as product policy changes.
 
 ## Files
 
@@ -35,7 +35,7 @@ An in-house state service can own every join rule, but then you also own presenc
 
 ## Setting up for real use: Creator Room State Go Multiplayer Room Creator Go A
 
-The code stays simple on purpose. Before go-live, confirm the following for Creator Room State Go Multiplayer Room Creator Go A.
+The code stays simple on purpose — here's what to set up before going live: The details below apply to Creator Room State Go Multiplayer Room Creator Go A.
 
 **Account & key**
 
